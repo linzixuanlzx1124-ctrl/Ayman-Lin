@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>风浪航行 · Tempest Sail</title>
+<style>
+  :root{
+    --glass: rgba(10, 20, 32, 0.42);
+    --glass-strong: rgba(8, 16, 28, 0.72);
+    --stroke: rgba(160, 210, 255, 0.28);
+    --accent: #7fd8ff;
+    --accent-warm: #ffc46b;
+    --text: #e9f4ff;
+    --text-dim: #9fb6cc;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:#04070c; }
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  #app{ position:fixed; inset:0; }
+  canvas{ display:block; }
+
+  /* ---------- 加载 / 开场 ---------- */
+  #overlay{
+    position:fixed; inset:0; z-index:40;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(120% 90% at 50% 30%, rgba(20,44,72,0.55) 0%, rgba(3,7,13,0.92) 62%, rgba(2,4,8,0.98) 100%);
+    backdrop-filter: blur(6px);
+    transition: opacity .7s ease;
+  }
+  #overlay.hidden{ opacity:0; pointer-events:none; }
+  .panel{
+    width:min(720px, 92vw);
+    max-height: 92vh; overflow:auto;
+    background: var(--glass-strong);
+    border:1px solid var(--stroke);
+    border-radius:18px;
+    padding:30px 34px 26px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .title{
+    font-size:40px; font-weight:800; letter-spacing:.06em;
+    background: linear-gradient(100deg,#dbeeff 0%, #7fd8ff 45%, #ffc46b 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin:0 0 4px;
+  }
+  .subtitle{ color:var(--text-dim); font-size:14px; letter-spacing:.22em; margin:0 0 20px; }
+  .lead{ color:#cfe2f4; font-size:14px; line-height:1.85; margin:0 0 18px; }
+  .lead b{ color:var(--accent); font-weight:600; }
+  .keys{
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr));
+    gap:10px 16px; margin: 4px 0 22px;
+  }
+  .krow{ display:flex; align-items:center; gap:10px; font-size:13px; color:#c6d8ea; }
+  kbd{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:26px; height:24px; padding:0 7px;
+    background: rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.18);
+    border-bottom-width:2px; border-radius:6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:#eaf4ff;
+  }
+  .seastate{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
+  .sbtn{
+    flex:1 1 0; min-width:110px;
+    padding:10px 12px; border-radius:10px; cursor:pointer;
+    background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.14);
+    color:#cfe2f4; font-size:13px; transition:.18s;
+  }
+  .sbtn:hover{ background: rgba(127,216,255,.12); border-color: rgba(127,216,255,.4); }
+  .sbtn.active{ background: rgba(127,216,255,.2); border-color: var(--accent); color:#fff; box-shadow:0 0 0 1px rgba(127,216,255,.35); }
+  .sbtn small{ display:block; color:var(--text-dim); font-size:11px; margin-top:3px; letter-spacing:.04em; }
+  #startBtn{
+    width:100%; padding:15px; border-radius:12px; cursor:pointer;
+    border:1px solid rgba(127,216,255,.55);
+    background: linear-gradient(180deg, rgba(127,216,255,.28), rgba(127,216,255,.10));
+    color:#f2fbff; font-size:16px; font-weight:700; letter-spacing:.22em;
+    transition:.2s;
+  }
+  #startBtn:hover{ background: linear-gradient(180deg, rgba(127,216,255,.45), rgba(127,216,255,.18)); box-shadow:0 0 26px rgba(127,216,255,.28); }
+  .foot{ margin-top:14px; font-size:11px; color:#6f849b; text-align:center; letter-spacing:.06em; }
+
+  /* ---------- HUD ---------- */
+  #hud{ position:fixed; inset:0; z-index:20; pointer-events:none; opacity:0; transition:opacity .8s ease .2s; }
+  #hud.show{ opacity:1; }
+
+  .cluster{
+    position:absolute;
+    background: var(--glass);
+    border:1px solid var(--stroke);
+    border-radius:12px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  #stats{ top:16px; left:16px; padding:12px 14px; min-width:188px; }
+  .stitle{ font-size:10px; letter-spacing:.24em; color:var(--text-dim); margin-bottom:8px; text-transform:uppercase; }
+  .srow{ display:flex; justify-content:space-between; gap:14px; font-size:12.5px; padding:2.5px 0; }
+  .srow span:first-child{ color:var(--text-dim); }
+  .srow span:last-child{ color:#eaf6ff; font-variant-numeric: tabular-nums; font-weight:600; }
+  .srow .hot{ color: var(--accent-warm); }
+  #clock{
+    font-size:30px; font-weight:800; letter-spacing:.04em; line-height:1;
+    font-variant-numeric: tabular-nums; margin-bottom:2px;
+  }
+  #phaseLabel{ font-size:11px; letter-spacing:.18em; color:var(--accent); margin-bottom:10px; }
+
+  #compass{
+    top:16px; right:16px; width:132px; height:132px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; position:absolute;
+    background: radial-gradient(circle at 50% 42%, rgba(20,40,64,.75), rgba(6,12,22,.72));
+    border:1px solid var(--stroke); backdrop-filter: blur(8px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  #compassRing{ position:absolute; inset:8px; border-radius:50%; border:1px dashed rgba(160,210,255,.22); }
+  #rose{ position:absolute; inset:0; }
+  #rose .card{ position:absolute; left:50%; top:50%; font-size:10px; letter-spacing:.1em; color:#8fb0cc; }
+  #needle{
+    position:absolute; left:50%; top:50%; width:3px; height:46px; margin-left:-1.5px; margin-top:-40px;
+    background: linear-gradient(180deg, #ff6b6b 0%, #ff6b6b 46%, rgba(255,255,255,.15) 46%, rgba(255,255,255,.15) 100%);
+    border-radius:2px; transform-origin:50% 100%;
+  }
+  #windArrow{
+    position:absolute; left:50%; top:50%; width:2px; height:54px; margin-left:-1px; margin-top:-27px;
+    background: linear-gradient(180deg, rgba(127,216,255,.95), rgba(127,216,255,.15));
+    border-radius:2px; transform-origin:50% 50%;
+  }
+  #compassVal{
+    position:absolute; bottom:-24px; left:50%; transform:translateX(-50%);
+    font-size:11px; color:#9fb6cc; letter-spacing:.12em; white-space:nowrap;
+  }
+
+  #hint{
+    left:50%; bottom:18px; transform:translateX(-50%);
+    padding:9px 18px; font-size:12px; color:#bcd0e2; letter-spacing:.06em; white-space:nowrap;
+  }
+  #hint b{ color:var(--accent); font-weight:700; }
+
+  #banner{
+    position:absolute; left:50%; top:16%; transform:translate(-50%,-50%) scale(.96);
+    font-size:30px; font-weight:800; letter-spacing:.3em; text-align:center;
+    color:#eaf6ff; text-shadow:0 4px 26px rgba(0,0,0,.7), 0 0 40px rgba(127,216,255,.35);
+    opacity:0; transition: opacity .8s ease, transform .8s ease; pointer-events:none; white-space:nowrap;
+  }
+  #banner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+
+  #fps{
+    position:absolute; right:16px; bottom:18px; font-size:11px; color:#6f849b;
+    letter-spacing:.08em; font-variant-numeric: tabular-nums;
+    background: var(--glass); border:1px solid var(--stroke); border-radius:8px; padding:5px 10px;
+  }
+  #vig{ position:fixed; inset:0; z-index:10; pointer-events:none;
+        background: radial-gradient(115% 100% at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,.45) 100%); }
+  @media (max-width: 720px){
+    .title{ font-size:28px; } .panel{ padding:22px; }
+    #compass{ width:104px; height:104px; } #clock{ font-size:22px; }
+    #hint{ font-size:10.5px; padding:7px 12px; }
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="vig"></div>
+
+  <div id="hud">
+    <div class="cluster" id="stats">
+      <div id="clock">12:00</div>
+      <div id="phaseLabel">正午 · DAY</div>
+      <div class="stitle">航行数据</div>
+      <div class="srow"><span>航速</span><span id="vSpeed">0.0 kn</span></div>
+      <div class="srow"><span>风速</span><span id="vWind">0 km/h</span></div>
+      <div class="srow"><span>浪高</span><span id="vWave">0.0 m</span></div>
+      <div class="srow"><span>横倾</span><span id="vRoll">0°</span></div>
+      <div class="srow"><span>海况</span><span id="vSea" class="hot">中浪</span></div>
+    </div>
+
+    <div id="compass">
+      <div id="compassRing"></div>
+      <svg id="rose" viewBox="0 0 132 132">
+        <g fill="#7f97b0" font-size="9" font-family="ui-monospace, monospace" text-anchor="middle">
+          <text x="66" y="16">N</text><text x="66" y="124">S</text>
+          <text x="14" y="69">W</text><text x="118" y="69">E</text>
+        </g>
+        <g stroke="rgba(160,210,255,.18)" stroke-width="1">
+          <line x1="66" y1="20" x2="66" y2="28"/><line x1="66" y1="104" x2="66" y2="112"/>
+          <line x1="20" y1="66" x2="28" y2="66"/><line x1="104" y1="66" x2="112" y2="66"/>
+        </g>
+      </svg>
+      <div id="windArrow"></div>
+      <div id="needle"></div>
+      <div id="compassVal">HDG 000°</div>
+    </div>
+
+    <div class="cluster" id="hint">
+      <b>W/S</b> 油门 · <b>A/D</b> 舵 · <b>鼠标拖拽</b> 环视 · <b>滚轮</b> 变焦 · <b>1-4</b> 海况 · <b>,/.</b> 时间流速 · <b>C</b> 视角 · <b>空格</b> 抛锚
+    </div>
+    <div id="fps">-- FPS</div>
+    <div id="banner"></div>
+  </div>
+
+  <div id="overlay">
+    <div class="panel">
+      <h1 class="title">风浪航行</h1>
+      <p class="subtitle">TEMPEST SAIL · REALTIME OCEAN</p>
+      <p class="lead">
+        驾驶你的小帆船穿越昼夜交替的海面。水面由 <b>Gerstner 频谱波</b>驱动，
+        具备 <b>菲涅尔反射</b>、<b>次表面散射</b>、<b>波峰泡沫</b>与 <b>动态尾迹</b>；
+        船体通过四点浮力求解在浪中起伏摇摆。
+      </p>
+      <div class="seastate" id="seaPills">
+        <button class="sbtn" data-sea="0">微风细浪<small>玩性优先 · 0.30</small></button>
+        <button class="sbtn active" data-sea="1">中浪航行<small>推荐 · 0.55</small></button>
+        <button class="sbtn" data-sea="2">大风浪<small>挑战 · 0.85</small></button>
+        <button class="sbtn" data-sea="3">风暴<small>暴雨 · 1.25</small></button>
+      </div>
+      <div class="keys">
+        <div class="krow"><kbd>W</kbd><kbd>S</kbd> 油门 / 倒车</div>
+        <div class="krow"><kbd>A</kbd><kbd>D</kbd> 左舵 / 右舵</div>
+        <div class="krow"><kbd>拖拽</kbd> 环视相机</div>
+        <div class="krow"><kbd>滚轮</kbd> 拉近拉远</div>
+        <div class="krow"><kbd>1</kbd>-<kbd>4</kbd> 切换海况</div>
+        <div class="krow"><kbd>,</kbd><kbd>.</kbd> 时间流速</div>
+        <div class="krow"><kbd>C</kbd> 跟随 / 电影镜头</div>
+        <div class="krow"><kbd>R</kbd> 复位船只</div>
+        <div class="krow"><kbd>空格</kbd> 抛锚停船</div>
+        <div class="krow"><kbd>H</kbd> 隐藏界面</div>
+      </div>
+      <button id="startBtn">起 航</button>
+      <p class="foot">实时渲染 · 无需安装 · 建议使用桌面浏览器全屏体验</p>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
