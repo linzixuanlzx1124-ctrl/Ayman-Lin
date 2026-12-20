@@ -1,0 +1,25 @@
+{
+  "name": "changi-airport-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Interactive 3D recreation of Singapore Changi Airport (Three.js + Vite)",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "build:single": "vite build --config vite.single.config.js && node tools/inline-single.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "smoke": "node tools/smoke.mjs",
+    "verify": "node tools/geometry.mjs",
+    "browser": "node tools/browser.mjs",
+    "check": "node tools/smoke.mjs && node tools/geometry.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1",
+    "vite": "^5.4.10"
+  }
+}

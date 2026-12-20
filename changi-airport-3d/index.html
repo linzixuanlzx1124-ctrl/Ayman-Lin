@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover + dvh keep the layout correct on iPhone notches/home bar -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080d" />
+  <!-- Inline SVG icon: avoids a /favicon.ico 404 on first load (and ships no extra file). -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%230a1622'%2F%3E%3Cpath%20d%3D'M4%2024h24v-3H4z'%20fill%3D'%2346a6c8'%2F%3E%3Ccircle%20cx%3D'21'%20cy%3D'11'%20r%3D'4.5'%20fill%3D'%238ff0d0'%2F%3E%3Cpath%20d%3D'M13%2014h2l-1.5%208H8z'%20fill%3D'%23dbe8f5'%2F%3E%3C%2Fsvg%3E" />
+  <meta name="description" content="Interactive 3D recreation of Singapore Changi Airport — Terminals 1-4 and Jewel Changi Airport with the HSBC Rain Vortex." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Changi Airport 3D — Open World Experience</title>
+  <style>
+    /* Boot styles are inlined so the loading screen paints before any JS runs. */
+    :root { color-scheme: dark; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #05080d; overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    #viewport {
+      display: block; width: 100%; height: 100%;
+      touch-action: none; outline: none;
+      position: fixed; inset: 0;
+    }
+    #boot {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(120% 90% at 50% 10%, #10202e 0%, #070b12 55%, #04060a 100%);
+      color: #dbe8f5; gap: 18px; padding: 24px;
+      transition: opacity .6s ease; text-align: center;
+    }
+    #boot.hidden { opacity: 0; pointer-events: none; }
+    #boot h1 { font-size: 20px; letter-spacing: .22em; font-weight: 600; margin: 0; text-transform: uppercase; }
+    #boot h2 { font-size: 12px; letter-spacing: .28em; font-weight: 400; margin: 0; color: #6f8aa3; text-transform: uppercase; }
+    #bootbar { width: min(320px, 70vw); height: 3px; background: #16232f; border-radius: 3px; overflow: hidden; }
+    #bootbar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #3ea6c8, #8ff0d0); transition: width .25s ease; }
+    #bootmsg { font-size: 12px; color: #7d95aa; min-height: 16px; letter-spacing: .04em; }
+    #booterror { display: none; font-size: 12px; color: #ff9b8a; max-width: 520px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <canvas id="viewport" aria-label="Changi Airport 3D scene"></canvas>
+
+  <div id="boot">
+    <h1>Changi Airport</h1>
+    <h2>Singapore &middot; 3D Open World</h2>
+    <div id="bootbar"><i></i></div>
+    <div id="bootmsg">Initialising…</div>
+    <div id="booterror"></div>
+  </div>
+
+  <div id="ui-root"></div>
+
+  <noscript>
+    <p style="color:#dbe8f5;font-family:sans-serif;padding:24px">
+      This experience requires JavaScript and WebGL.
+    </p>
+  </noscript>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
