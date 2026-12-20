@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "build:single": "vite build --config vite.single.config.js && node tools/inline-single.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "smoke": "node tools/smoke.mjs",
     "verify": "node tools/geometry.mjs",
