@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>风浪航行 · Storm Sail</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05080e; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: #eaf2ff; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+
+  /* ---------- 开场遮罩 ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(30,60,100,.55), rgba(4,8,14,.92) 70%);
+    backdrop-filter: blur(3px); transition: opacity .7s ease; text-align: center;
+  }
+  #overlay.gone { opacity: 0; pointer-events: none; }
+  #overlay h1 { font-size: 44px; letter-spacing: .18em; font-weight: 600; text-shadow: 0 4px 30px rgba(90,150,255,.5); }
+  #overlay .sub { margin-top: 10px; color: #a9c2e6; letter-spacing: .3em; font-size: 13px; }
+  .sea-row { display: flex; gap: 10px; margin: 30px 0 26px; flex-wrap: wrap; justify-content: center; }
+  .sea-btn {
+    padding: 10px 18px; border-radius: 999px; cursor: pointer; font-size: 14px;
+    border: 1px solid rgba(150,190,255,.35); background: rgba(20,40,70,.5); color: #cfe0ff;
+    transition: all .2s ease;
+  }
+  .sea-btn:hover { background: rgba(40,80,140,.6); transform: translateY(-2px); }
+  .sea-btn.active { background: linear-gradient(180deg, #4aa3ff, #2b6fd6); border-color: #7cc0ff; color: #fff; box-shadow: 0 6px 24px rgba(70,150,255,.45); }
+  #startBtn {
+    margin-top: 6px; padding: 14px 46px; font-size: 18px; letter-spacing: .2em; cursor: pointer;
+    border: none; border-radius: 999px; color: #fff;
+    background: linear-gradient(180deg, #57b0ff, #2a6fd0);
+    box-shadow: 0 10px 34px rgba(70,150,255,.5); transition: transform .2s ease;
+  }
+  #startBtn:hover { transform: translateY(-2px) scale(1.02); }
+  .keys { margin-top: 26px; color: #8fa8c8; font-size: 12.5px; line-height: 1.9; letter-spacing: .05em; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity .3s; }
+  #hud.hidden { opacity: 0; }
+  .panel {
+    position: absolute; background: rgba(10,20,34,.42); border: 1px solid rgba(140,180,240,.18);
+    border-radius: 14px; backdrop-filter: blur(8px); padding: 14px 16px;
+  }
+  #left { top: 18px; left: 18px; width: 214px; }
+  #clock { font-size: 22px; font-weight: 600; letter-spacing: .08em; }
+  #stage { font-size: 12px; color: #8fb4e6; letter-spacing: .22em; margin-top: 2px; }
+  .data { margin-top: 12px; font-size: 13px; }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; color: #c6d8f2; }
+  .row span:last-child { color: #fff; font-variant-numeric: tabular-nums; }
+  .row .lbl { color: #8fa8c8; }
+
+  #compass {
+    top: 18px; right: 18px; width: 92px; height: 92px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #compassInner { position: relative; width: 62px; height: 62px; border-radius: 50%; border: 1px solid rgba(150,190,255,.35); }
+  #compassNeedle {
+    position: absolute; left: 50%; top: 50%; width: 3px; height: 56px; margin: -28px 0 0 -1.5px;
+    background: linear-gradient(180deg, #ff5a4d 0%, #ff5a4d 48%, #eef4ff 52%, #eef4ff 100%);
+    border-radius: 2px; transition: transform .25s ease;
+  }
+  .cdir { position: absolute; font-size: 9px; color: #9fb8dc; }
+  .cdir.n { top: 2px; left: 50%; transform: translateX(-50%); }
+  .cdir.s { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .cdir.e { right: 3px; top: 50%; transform: translateY(-50%); }
+  .cdir.w { left: 3px; top: 50%; transform: translateY(-50%); }
+
+  #banner {
+    position: absolute; top: 15%; left: 50%; transform: translateX(-50%) translateY(-8px);
+    font-size: 30px; letter-spacing: .35em; font-weight: 600; opacity: 0;
+    text-shadow: 0 3px 22px rgba(0,0,0,.6); transition: opacity .5s, transform .5s;
+  }
+  #banner.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+
+  #hint {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font-size: 12.5px; color: #bcd0ea; background: rgba(10,20,34,.45);
+    border: 1px solid rgba(140,180,240,.16); border-radius: 999px; padding: 8px 20px;
+    backdrop-filter: blur(8px); letter-spacing: .04em; white-space: nowrap;
+  }
+  #hint b { color: #7cc0ff; font-weight: 600; }
+  #fps { position: absolute; bottom: 16px; right: 18px; font-size: 12px; color: #9fb8dc;
+    background: rgba(10,20,34,.45); border-radius: 8px; padding: 6px 10px; backdrop-filter: blur(6px); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" class="hidden">
+  <div id="left" class="panel">
+    <div id="clock">12:00</div>
+    <div id="stage">正午 · NOON</div>
+    <div class="data">
+      <div class="row"><span class="lbl">航速</span><span id="vSpeed">0.0 kn</span></div>
+      <div class="row"><span class="lbl">风速</span><span id="vWind">0 km/h</span></div>
+      <div class="row"><span class="lbl">浪高</span><span id="vWave">0.0 m</span></div>
+      <div class="row"><span class="lbl">横倾</span><span id="vRoll">0°</span></div>
+      <div class="row"><span class="lbl">海况</span><span id="vSea">中浪航行</span></div>
+    </div>
+  </div>
+
+  <div id="compass" class="panel">
+    <div id="compassInner">
+      <div class="cdir n">N</div><div class="cdir e">E</div>
+      <div class="cdir s">S</div><div class="cdir w">W</div>
+      <div id="compassNeedle"></div>
+    </div>
+  </div>
+
+  <div id="banner">中浪航行</div>
+
+  <div id="hint"><b>W/S</b> 油门 · <b>A/D</b> 舵 · 鼠标拖拽 环视 · 滚轮 变焦 · <b>1-4</b> 海况 · <b>,/.</b> 时间流速 · <b>C</b> 视角 · <b>空格</b> 抛锚</div>
+  <div id="fps">— FPS</div>
+</div>
+
+<div id="overlay">
+  <h1>风浪航行</h1>
+  <div class="sub">STORM SAIL · 3D 昼夜海洋</div>
+  <div class="sea-row">
+    <div class="sea-btn" data-sea="0">微风细浪</div>
+    <div class="sea-btn active" data-sea="1">中浪航行</div>
+    <div class="sea-btn" data-sea="2">大风浪</div>
+    <div class="sea-btn" data-sea="3">风暴</div>
+  </div>
+  <button id="startBtn">起 航</button>
+  <div class="keys">
+    W/S 油门　A/D 操舵　鼠标拖拽环视　滚轮变焦<br />
+    1-4 切换海况　C 切换视角　空格 抛锚　R 复位　H 隐藏面板　,/. 时间流速
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
